@@ -1,0 +1,51 @@
+
+import dataiku
+import pandas as pd
+
+# 1. Lecture des datasets
+df_prime = dataiku.Dataset("PRIME").get_dataframe()
+df_dmzr = dataiku.Dataset("DMZR").get_dataframe()
+
+# 2. Colonnes à ignorer dans DMZR
+columns_to_ignore = ["colonne_1", "colonne_2"]
+
+df_dmzr = df_dmzr.drop(columns=columns_to_ignore)
+
+# 3. Vérification des colonnes
+if set(df_prime.columns) != set(df_dmzr.columns):
+    print("KO : Les colonnes ne sont pas identiques.")
+    print("Colonnes manquantes dans DMZR :", 
+          set(df_prime.columns) - set(df_dmzr.columns))
+    print("Colonnes supplémentaires dans DMZR :", 
+          set(df_dmzr.columns) - set(df_prime.columns))
+
+else:
+    # Même ordre de colonnes
+    df_dmzr = df_dmzr[df_prime.columns]
+
+    # 4. Vérification du nombre de lignes
+    if len(df_prime) != len(df_dmzr):
+        print("KO : Nombre de lignes différent.")
+        print("PRIME :", len(df_prime))
+        print("DMZR :", len(df_dmzr))
+
+    else:
+        # 5. Comparaison exacte des données, doublons inclus
+        df_prime_sorted = df_prime.sort_values(
+            by=list(df_prime.columns)
+        ).reset_index(drop=True)
+
+        df_dmzr_sorted = df_dmzr.sort_values(
+            by=list(df_dmzr.columns)
+        ).reset_index(drop=True)
+
+        comparison = df_prime_sorted.equals(df_dmzr_sorted)
+
+        if comparison:
+            print("OK : Les deux datasets sont strictement identiques.")
+        else:
+            print("KO : Les deux datasets présentent des différences.")
+
+            # Afficher les lignes différentes
+            differences = df_prime_sorted.compare(df_dmzr_sorted)
+            display(differences.head(20))
